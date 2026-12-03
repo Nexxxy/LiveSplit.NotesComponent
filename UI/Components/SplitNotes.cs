@@ -1,95 +1,29 @@
-using System;
 using System.Collections.Generic;
-using System.Drawing;
-using LiveSplit.Model;
 
 namespace LiveSplit.UI.Components
 {
     /// <summary>
-    /// Represents all notes for a single split section.
-    /// Parses raw text lines into typed <see cref="Note"/> objects.
+    /// The lines of one notes section, rendered one <see cref="Note"/> per line.
     /// </summary>
     internal class SplitNotes : ComponentRendererComponent
     {
-        private const int EmptyNoteLineCount = 1;
-
         /// <summary>
-        /// Maps 3-character line prefixes to their corresponding <see cref="NoteType"/>.
+        /// Creates the note components for the given lines.
+        /// An empty list gives one empty comment line, so that the component keeps its height.
         /// </summary>
-        private static readonly Dictionary<string, NoteType> MarkerMap
-            = new Dictionary<string, NoteType>
-        {
-            [">>>"] = NoteType.LevelUp,
-            ["$$$"] = NoteType.ItemTracking,
-            ["<<<"] = NoteType.Teleport,
-            ["---"] = NoteType.Drop,
-            ["&&&"] = NoteType.Kill,
-            ["///"] = NoteType.Skip,
-            ["###"] = NoteType.Trophy,
-        };
-
-        /// <summary>
-        /// The split name extracted from a "!!!SplitName" header line (empty if unnamed).
-        /// </summary>
-        public string Name { get; set; }
-
-
-        private readonly List<Note> _notes = new List<Note>();
-        private readonly NotesComponentSettings _settings;
-
-        /// <summary>
-        /// Creates a new <see cref="SplitNotes"/> by parsing the given raw text lines.
-        /// </summary>
-        /// <param name="notes">Raw lines from the notes file for this section.</param>
+        /// <param name="lines">The lines to show.</param>
         /// <param name="settings">Shared component settings (colors, etc.).</param>
-        public SplitNotes(List<string> notes, NotesComponentSettings settings)
+        public SplitNotes(IReadOnlyList<NoteLine> lines, NotesComponentSettings settings)
         {
-            _settings = settings;
-            Name = "";
+            var notes = new List<Note>();
 
-            foreach (string curNote in notes)
-            {
-                if (string.IsNullOrWhiteSpace(curNote))
-                    continue;
+            foreach (var line in lines)
+                notes.Add(new Note(line.Type, line.Text, settings));
 
-                // Lines with 3 or fewer characters can still be valid short notes (e.g. "Hi").
-                // Only attempt marker parsing when the line is long enough.
-                if (curNote.Length > 3)
-                {
-                    string marker = curNote.Substring(0, 3);
+            if (notes.Count == 0)
+                notes.Add(new Note(NoteType.Comment, "", settings));
 
-                    // Special markers that don't produce a visible note
-                    if (marker == "!!!")
-                    {
-                        Name = curNote.Substring(3).Trim();
-                        continue; // Split header: used for mapping only, not rendered as a note
-                    }
-
-                    if (marker == "%%%")
-                    {
-                        continue; // just ignore %%% comments completely
-                    }
-
-                    // Typed note markers
-                    if (MarkerMap.TryGetValue(marker, out NoteType mappedType))
-                    {
-                        string text = curNote.Substring(3).Trim();
-                        _notes.Add(new Note(mappedType, text, _settings));
-                        continue;
-                    }
-                }
-
-                // No marker matched — treat as a plain comment note.
-                _notes.Add(new Note(NoteType.Comment, curNote.Trim(), _settings));
-            }
-
-            if (_notes.Count == 0)
-            {
-                for (int i = 0; i < EmptyNoteLineCount; i++)
-                    _notes.Add(new Note(NoteType.Comment, "", _settings));
-            }
-
-            VisibleComponents = _notes;
+            VisibleComponents = notes;
         }
     }
 }

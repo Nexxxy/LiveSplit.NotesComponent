@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net481</TargetFramework>
@@ -6,21 +6,23 @@
     <RootNamespace>LiveSplit.NotesComponent</RootNamespace>
     <AssemblyName>LiveSplit.NotesComponent</AssemblyName>
     <LangVersion>latest</LangVersion>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWindowsForms>true</UseWindowsForms>
+
+    <!-- The only place that defines the version: assembly attributes, the component factory and the settings derive from it. -->
+    <Version>1.7</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The test project lives below this folder and has its own project file. -->
+    <Compile Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="LiveSplit.Core">
       <HintPath>dlls\LiveSplit.Core.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="LiveSplit.Plugin">
-      <HintPath>dlls\LiveSplit.Plugin.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="LiveSplit.View">
-      <HintPath>dlls\LiveSplit.View.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UpdateManager">
@@ -30,39 +32,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-      <DesignTime>True</DesignTime>
-    </Compile>
-    <Compile Update="Properties\Settings.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Settings.settings</DependentUpon>
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-    </Compile>
     <Compile Update="UI\Components\NotesComponentSettings.Designer.cs">
       <DependentUpon>NotesComponentSettings.cs</DependentUpon>
     </Compile>
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <CustomToolNamespace>LiveSplit.NotesComponent.Properties</CustomToolNamespace>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-      <SubType>Designer</SubType>
-    </EmbeddedResource>
     <EmbeddedResource Update="UI\Components\NotesComponentSettings.resx">
       <DependentUpon>NotesComponentSettings.cs</DependentUpon>
     </EmbeddedResource>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <CustomToolNamespace>LiveSplit.NotesComponent.Properties</CustomToolNamespace>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
   </ItemGroup>
 
 </Project>

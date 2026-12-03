@@ -28,7 +28,13 @@ namespace LiveSplit.UI.Components
             [NoteType.Kill]         = s => (s.KillBgColor, s.KillTxtColor),
             [NoteType.Skip]         = s => (s.SkipBgColor, s.SkipTxtColor),
             [NoteType.Trophy]       = s => (s.TrophyBgColor, s.TrophyTxtColor),
+
+            // Errors always look the same, whatever the user configured.
+            [NoteType.Error]        = s => (ErrorBgColor, ErrorTxtColor),
         };
+
+        private static readonly Color ErrorBgColor = Color.DarkRed;
+        private static readonly Color ErrorTxtColor = Color.White;
 
         /// <summary>
         /// Settings instance shared with the parent component (colors, file path, etc.).
@@ -177,20 +183,5 @@ namespace LiveSplit.UI.Components
         public void Dispose()
         {
         }
-    }
-
-    /// <summary>
-    /// Note categories used to pick colors and (optionally) semantics.
-    /// </summary>
-    public enum NoteType
-    {
-        LevelUp,
-        ItemTracking,
-        Teleport,
-        Drop,
-        Kill,
-        Skip,
-        Trophy,
-        Comment
     }
 }

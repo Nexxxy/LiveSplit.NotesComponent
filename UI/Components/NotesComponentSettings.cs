@@ -1,16 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
+using System;
 using System.Drawing;
-using System.Data;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 using LiveSplit.Model;
-using LiveSplit.Utility;
 
 namespace LiveSplit.UI.Components
 {
@@ -20,8 +12,12 @@ namespace LiveSplit.UI.Components
         public LayoutMode Mode { get; set; }
 
         public string FilePath { get; set; }
-        public bool FilePathChanged { get; set; }
         public bool DebugLogging { get; set; }
+
+        /// <summary>
+        /// Raised when the user asks to read the notes file again ("Reload" button).
+        /// </summary>
+        public event EventHandler ReloadRequested;
 
         public Color BackgroundColor { get; set; }
         public Color LevelUpBgColor { get; set; }
@@ -37,7 +33,9 @@ namespace LiveSplit.UI.Components
         public Color SkipBgColor { get; set; }
         public Color SkipTxtColor { get; set; }
         public Color TrophyBgColor { get; set; }
-        public Color TrophyTxtColor { get; set; }        public Color CommentTxtColor { get; set; }
+        public Color TrophyTxtColor { get; set; }
+        public Color CommentTxtColor { get; set; }
+
         public NotesComponentSettings(LiveSplitState state)
         {
             InitializeComponent();
@@ -45,7 +43,6 @@ namespace LiveSplit.UI.Components
             CurrentState = state;
 
             FilePath = "";
-            FilePathChanged = true;
 
             BackgroundColor = Color.Black;
 
@@ -80,35 +77,34 @@ namespace LiveSplit.UI.Components
             btnClrSkpTxt.DataBindings.Add("BackColor", this, "SkipTxtColor", false, DataSourceUpdateMode.OnPropertyChanged);
             btnClrSkpBg.DataBindings.Add("BackColor", this, "SkipBgColor", false, DataSourceUpdateMode.OnPropertyChanged);
             btnClrTrphyTxt.DataBindings.Add("BackColor", this, "TrophyTxtColor", false, DataSourceUpdateMode.OnPropertyChanged);
-            btnClrTrphyBg.DataBindings.Add("BackColor", this, "TrophyBgColor", false, DataSourceUpdateMode.OnPropertyChanged);            btnClrCmntTxt.DataBindings.Add("BackColor", this, "CommentTxtColor", false, DataSourceUpdateMode.OnPropertyChanged);
-            btnClrCmntBg.DataBindings.Add("BackColor", this, "BackgroundColor", false, DataSourceUpdateMode.OnPropertyChanged);            filePathTxtBox.DataBindings.Add("Text", this, "FilePath", false, DataSourceUpdateMode.OnPropertyChanged);
+            btnClrTrphyBg.DataBindings.Add("BackColor", this, "TrophyBgColor", false, DataSourceUpdateMode.OnPropertyChanged);
+            btnClrCmntTxt.DataBindings.Add("BackColor", this, "CommentTxtColor", false, DataSourceUpdateMode.OnPropertyChanged);
+            btnClrCmntBg.DataBindings.Add("BackColor", this, "BackgroundColor", false, DataSourceUpdateMode.OnPropertyChanged);
+            filePathTxtBox.DataBindings.Add("Text", this, "FilePath", false, DataSourceUpdateMode.OnPropertyChanged);
             chkDebugLogging.DataBindings.Add("Checked", this, "DebugLogging", false, DataSourceUpdateMode.OnPropertyChanged);
         }
-
-        void NotesComponentSettings_Load(object sender, EventArgs e)
-        { }
 
         public void SetSettings(XmlNode node)
         {
             var element = (XmlElement)node;
-            FilePath = SettingsHelper.ParseString(element["FilePath"]);
+            FilePath = SettingsHelper.ParseString(element["FilePath"]) ?? "";
             DebugLogging = SettingsHelper.ParseBool(element["DebugLogging"], false);
-            BackgroundColor = SettingsHelper.ParseColor(element["BackgroundColor"]);
-            LevelUpTxtColor = SettingsHelper.ParseColor(element["LevelUpTxtColor"]);
-            LevelUpBgColor = SettingsHelper.ParseColor(element["LevelUpBgColor"]);
-            ItemTrackingTxtColor = SettingsHelper.ParseColor(element["ItemTrackingTxtColor"]);
-            ItemTrackingBgColor = SettingsHelper.ParseColor(element["ItemTrackingBgColor"]);
-            TeleportTxtColor = SettingsHelper.ParseColor(element["TeleportTxtColor"]);
-            TeleportBgColor = SettingsHelper.ParseColor(element["TeleportBgColor"]);
-            DropTxtColor = SettingsHelper.ParseColor(element["DropTxtColor"]);
-            DropBgColor = SettingsHelper.ParseColor(element["DropBgColor"]);
-            KillTxtColor = SettingsHelper.ParseColor(element["KillTxtColor"]);
-            KillBgColor = SettingsHelper.ParseColor(element["KillBgColor"]);
-            SkipTxtColor = SettingsHelper.ParseColor(element["SkipTxtColor"]);
-            SkipBgColor = SettingsHelper.ParseColor(element["SkipBgColor"]);
-            TrophyTxtColor = SettingsHelper.ParseColor(element["TrophyTxtColor"]);
-            CommentTxtColor = SettingsHelper.ParseColor(element["CommentTxtColor"], Color.White);
-            TrophyBgColor = SettingsHelper.ParseColor(element["TrophyBgColor"]);
+            BackgroundColor = SettingsHelper.ParseColor(element["BackgroundColor"], BackgroundColor);
+            LevelUpTxtColor = SettingsHelper.ParseColor(element["LevelUpTxtColor"], LevelUpTxtColor);
+            LevelUpBgColor = SettingsHelper.ParseColor(element["LevelUpBgColor"], LevelUpBgColor);
+            ItemTrackingTxtColor = SettingsHelper.ParseColor(element["ItemTrackingTxtColor"], ItemTrackingTxtColor);
+            ItemTrackingBgColor = SettingsHelper.ParseColor(element["ItemTrackingBgColor"], ItemTrackingBgColor);
+            TeleportTxtColor = SettingsHelper.ParseColor(element["TeleportTxtColor"], TeleportTxtColor);
+            TeleportBgColor = SettingsHelper.ParseColor(element["TeleportBgColor"], TeleportBgColor);
+            DropTxtColor = SettingsHelper.ParseColor(element["DropTxtColor"], DropTxtColor);
+            DropBgColor = SettingsHelper.ParseColor(element["DropBgColor"], DropBgColor);
+            KillTxtColor = SettingsHelper.ParseColor(element["KillTxtColor"], KillTxtColor);
+            KillBgColor = SettingsHelper.ParseColor(element["KillBgColor"], KillBgColor);
+            SkipTxtColor = SettingsHelper.ParseColor(element["SkipTxtColor"], SkipTxtColor);
+            SkipBgColor = SettingsHelper.ParseColor(element["SkipBgColor"], SkipBgColor);
+            TrophyTxtColor = SettingsHelper.ParseColor(element["TrophyTxtColor"], TrophyTxtColor);
+            CommentTxtColor = SettingsHelper.ParseColor(element["CommentTxtColor"], CommentTxtColor);
+            TrophyBgColor = SettingsHelper.ParseColor(element["TrophyBgColor"], TrophyBgColor);
         }
 
         public XmlNode GetSettings(XmlDocument document)
@@ -125,7 +121,7 @@ namespace LiveSplit.UI.Components
 
         private int CreateSettingsNode(XmlDocument document, XmlElement parent)
         {
-            return SettingsHelper.CreateSetting(document, parent, "Version", "1.6") ^
+            return SettingsHelper.CreateSetting(document, parent, "Version", NotesComponentFactory.VersionText) ^
                 SettingsHelper.CreateSetting(document, parent, "FilePath", FilePath) ^
                 SettingsHelper.CreateSetting(document, parent, "DebugLogging", DebugLogging) ^
                 SettingsHelper.CreateSetting(document, parent, "BackgroundColor", BackgroundColor) ^
@@ -152,30 +148,25 @@ namespace LiveSplit.UI.Components
             SettingsHelper.ColorButtonClick((Button)sender, this);
         }
 
-        private void button1_Click(object sender, EventArgs e)
+        private void btnLoadNotes_Click(object sender, EventArgs e)
         {
-            OpenFileDialog loadNotesDialog = new OpenFileDialog();
-            loadNotesDialog.Filter = "Textfiles|*.txt";
-            loadNotesDialog.Multiselect = false;
-            loadNotesDialog.Title = "Select notes";
-            if(loadNotesDialog.ShowDialog() == DialogResult.OK)
+            using (var loadNotesDialog = new OpenFileDialog())
             {
-                Stream stream = null;
+                loadNotesDialog.Filter = "Textfiles|*.txt";
+                loadNotesDialog.Multiselect = false;
+                loadNotesDialog.Title = "Select notes";
 
-                try
+                if (loadNotesDialog.ShowDialog() == DialogResult.OK)
                 {
-                    if ((stream = loadNotesDialog.OpenFile()) != null)
-                    {
-                        FilePath = loadNotesDialog.FileName;
-                        FilePathChanged = true;
-                        filePathTxtBox.Text = FilePath;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.ToString());
+                    FilePath = loadNotesDialog.FileName;
+                    filePathTxtBox.Text = FilePath;
                 }
             }
+        }
+
+        private void btnReloadNotes_Click(object sender, EventArgs e)
+        {
+            ReloadRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 }

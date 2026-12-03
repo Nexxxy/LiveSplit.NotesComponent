@@ -20,6 +20,7 @@ between two lines of 10x---
 
 
 You can use !!! to directly target a named split. Just use the splitname after !!!
+The name is compared ignoring upper/lower case and extra spaces. Every name may be used only once.
 ---------------
 !!!SplitName
 %%% THIS IS A USELESS COMMENT inside a splitblock ! This wont show up inside the Note
@@ -32,6 +33,7 @@ for the split: SplitName
 %%% There are diffrent categories
 %%% which have diffrent colors
 %%% more inside the options
+%%% A marker may be indented, and a marker without text gives a colored empty line.
 >>>Levelup/Attunement
 $$$Item Tracking
 <<<Warp
@@ -48,6 +50,11 @@ Any other Comment
 
 
 %%% You can also just stick a Note directly after a named split (!!!Split3)
+%%% A section without !!! belongs to a split by position: the first split after
+%%% the split with the previous !!! section gets the first section without !!! after that one,
+%%% the second split gets the second one, and so on. Before the first !!! section, the first
+%%% split gets the first section of the file. With the splits listed at the top, split1 shows
+%%% the first note of this file and split4 shows the note below.
 ---------------
 this is a note right after !!!Split3
 ---------------
@@ -62,3 +69,7 @@ Start as Thief with Firebombs
 &&&Kill: Asylum Demon with Firebombs
 $$$Get RTSR
 ----------------
+
+%%% If the file has a problem (a section that is never closed, a !!! without a name, a name used twice, ...)
+%%% the component shows "Notes error" and the problems instead of the notes.
+%%% Fix the file and use "Reload notes" (right-click menu or the Reload button in the settings).

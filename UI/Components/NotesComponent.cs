@@ -2,135 +2,162 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Xml;
 using System.Windows.Forms;
+using System.Xml;
 using LiveSplit.Model;
-using LiveSplit.Utility;
 
 namespace LiveSplit.UI.Components
 {
     /// <summary>
     /// LiveSplit component that displays per-split notes read from a text file.
+    /// The file format is described in <see cref="NotesParser"/>.
     /// </summary>
     /// <remarks>
-    /// File format (high level):
-    /// - Sections are delimited by lines that contain "----------".
-    /// - Inside a section, an optional header line "!!!SplitName" binds the section to a split.
-    /// - Lines may start with a 3-char marker (e.g. ">>>", "###") to set a note type.
-    /// - Sections without "!!!" can be mapped either to the first splits (leading sections)
-    ///   or to splits following the last explicit "!!!" header.
+    /// The class is public because LiveSplit calls <see cref="GetSettingsHashCode"/> through
+    /// <c>dynamic</c>, which cannot reach members of an internal class. Everything that works
+    /// with the internal text model stays private.
     /// </remarks>
-    internal class NotesComponent : IComponent
+    public class NotesComponent : IComponent
     {
+        private const int MaxErrorLines = 5;
+        private const int MaxErrorLineLength = 90;
+        private const string ErrorTitle = "Notes error";
+
         /// <summary>
         /// Settings control for this component (file path, colors, etc.).
         /// </summary>
         public NotesComponentSettings Settings { get; set; }
 
-        /// <summary>
-        /// The currently active node (notes section) to be rendered.
-        /// </summary>
-        public SplitNotes CurrentNode { get; protected set; }
+        private readonly LiveSplitState _state;
+        private readonly IDictionary<string, Action> _contextMenuControls;
 
-        /// <summary>
-        /// Reusable empty node to avoid re-allocations / flicker when a split has no notes.
-        /// </summary>
+        /// <summary>Reusable empty node for splits without notes.</summary>
         private readonly SplitNotes _emptyNode;
 
-        /// <summary>
-        /// Path of the debug log file (written next to the notes file).
-        /// </summary>
+        /// <summary>One node per section of the loaded file, in file order.</summary>
+        private readonly List<SplitNotes> _sectionNodes = new List<SplitNotes>();
+
+        private IReadOnlyList<NotesSection> _sections = new List<NotesSection>();
+
+        /// <summary>Shown instead of the notes while the file could not be read or parsed.</summary>
+        private SplitNotes _fileErrorNode;
+
+        /// <summary>Shown instead of the notes while the notes do not fit the splits.</summary>
+        private SplitNotes _runErrorNode;
+
+        /// <summary>The node that is drawn.</summary>
+        private SplitNotes _currentNode;
+
+        /// <summary>The node that was current at the end of the last <see cref="Update"/>.</summary>
+        private SplitNotes _shownNode;
+
+        /// <summary>The file path of the last load, to notice a changed path.</summary>
+        private string _loadedPath;
+
+        private bool _reloadRequested;
+
+        // What the cached selection was computed from.
+        private bool _selectionDirty = true;
+        private object _selectionRun;
+        private int _selectionSplitCount = -1;
+        private int _selectionSplitIndex = -2;
+        private string _selectionSplitName;
+
         private string _debugLogPath;
-
-        /// <summary>
-        /// Tracks the last split logged to avoid flooding the log on every frame.
-        /// </summary>
-        private ISegment _lastLoggedSplit;
-
-        /// <summary>
-        /// True only for the first Update() call after a split change — gates all Log() calls.
-        /// </summary>
-        private bool _shouldLog;
-
-        /// <summary>
-        /// Appends a timestamped line to the debug log.
-        /// </summary>
-        private void Log(string msg)
-        {
-            try
-            {
-                if (!_shouldLog || !Settings.DebugLogging || string.IsNullOrEmpty(_debugLogPath)) return;
-                File.AppendAllText(_debugLogPath, $"[{DateTime.Now:HH:mm:ss.fff}] {msg}\r\n");
-            }
-            catch { /* never crash LiveSplit */ }
-        }
-
-        /// <summary>
-        /// All parsed note sections from the notes file.
-        /// </summary>
-        private readonly List<SplitNotes> _loadedNotes = new List<SplitNotes>();
+        private string _lastUpdateError;
+        private bool _disposed;
 
         public string ComponentName => "Notes";
 
-        public IDictionary<string, Action> ContextMenuControls => null;
+        public IDictionary<string, Action> ContextMenuControls => _contextMenuControls;
 
         /// <summary>
-        /// Creates the component and loads the notes file.
+        /// Creates the component. The file path is not known yet at this point; the notes are
+        /// loaded by the first <see cref="Update"/> after LiveSplit applied the settings.
         /// </summary>
         /// <param name="state">Current LiveSplit state.</param>
         public NotesComponent(LiveSplitState state)
         {
+            _state = state;
+
             Settings = new NotesComponentSettings(state)
             {
                 CurrentState = state
             };
+            Settings.ReloadRequested += OnReloadRequested;
 
-            _emptyNode = new SplitNotes(new List<string>(), Settings);
-            ReadFile();
+            _contextMenuControls = new Dictionary<string, Action>
+            {
+                ["Reload notes"] = RequestReload
+            };
+
+            _emptyNode = new SplitNotes(new List<NoteLine>(), Settings);
+            _currentNode = _emptyNode;
+            _shownNode = _emptyNode;
+
+            if (_state != null)
+                _state.RunManuallyModified += OnRunManuallyModified;
+
+            LoadNotes();
         }
 
-        public float HorizontalWidth => CurrentNode.HorizontalWidth;
+        public float HorizontalWidth => _currentNode.HorizontalWidth;
 
-        public float MinimumHeight => CurrentNode.MinimumHeight;
+        public float MinimumHeight => _currentNode.MinimumHeight;
 
-        public float MinimumWidth => CurrentNode.MinimumWidth;
+        public float MinimumWidth => _currentNode.MinimumWidth;
 
-        public float PaddingBottom => CurrentNode.PaddingBottom;
+        public float PaddingBottom => _currentNode.PaddingBottom;
 
-        public float PaddingLeft => CurrentNode.PaddingLeft;
+        public float PaddingLeft => _currentNode.PaddingLeft;
 
-        public float PaddingRight => CurrentNode.PaddingRight;
+        public float PaddingRight => _currentNode.PaddingRight;
 
-        public float PaddingTop => CurrentNode.PaddingTop;
+        public float PaddingTop => _currentNode.PaddingTop;
 
-        public float VerticalHeight => CurrentNode.VerticalHeight;
+        public float VerticalHeight => _currentNode.VerticalHeight;
 
         public void Dispose()
         {
-            foreach (var node in _loadedNotes)
-            {
-                foreach (var comp in node.VisibleComponents ?? Enumerable.Empty<IComponent>())
-                    comp.Dispose();
-            }
+            if (_disposed)
+                return;
+            _disposed = true;
 
-            _loadedNotes.Clear();
+            if (_state != null)
+                _state.RunManuallyModified -= OnRunManuallyModified;
+            Settings.ReloadRequested -= OnReloadRequested;
+
+            DisposeLoadedNodes();
+            DisposeNode(_runErrorNode);
+            _runErrorNode = null;
+            DisposeNode(_emptyNode);
+
+            // The settings control may still be hosted in LiveSplit's settings dialog.
+            if (!Settings.IsDisposed && Settings.Parent == null)
+                Settings.Dispose();
         }
 
         public void DrawHorizontal(Graphics g, LiveSplitState state, float height, Region clipRegion)
         {
-            CurrentNode.DrawHorizontal(g, state, height, clipRegion);
+            _currentNode.DrawHorizontal(g, state, height, clipRegion);
         }
 
         public void DrawVertical(Graphics g, LiveSplitState state, float width, Region clipRegion)
         {
-            CurrentNode.DrawVertical(g, state, width, clipRegion);
+            _currentNode.DrawVertical(g, state, width, clipRegion);
         }
 
         public XmlNode GetSettings(XmlDocument document)
         {
             return Settings.GetSettings(document);
+        }
+
+        /// <summary>
+        /// LiveSplit hashes the layout settings on every frame; this keeps that cheap.
+        /// </summary>
+        public int GetSettingsHashCode()
+        {
+            return Settings.GetSettingsHashCode();
         }
 
         public Control GetSettingsControl(LayoutMode mode)
@@ -146,265 +173,300 @@ namespace LiveSplit.UI.Components
 
         public void Update(IInvalidator invalidator, LiveSplitState state, float width, float height, LayoutMode mode)
         {
-            if (Settings.FilePathChanged)
-                ReadFile();
+            try
+            {
+                string path = Settings.FilePath ?? "";
+                if (_reloadRequested || !string.Equals(path, _loadedPath, StringComparison.Ordinal))
+                    LoadNotes();
 
-            // Select the node to show based on the current split.
-            CheckCurrentSplit(state);
+                UpdateSelection(state);
+                _lastUpdateError = null;
+            }
+            catch (Exception ex)
+            {
+                // Never let an exception escape into LiveSplit.
+                string message = ex.ToString();
+                if (message != _lastUpdateError)
+                {
+                    _lastUpdateError = message;
+                    Log("Update failed: " + message);
+                }
+            }
+
+            if (!ReferenceEquals(_shownNode, _currentNode))
+            {
+                _shownNode = _currentNode;
+                invalidator?.Invalidate(0, 0, width, height);
+            }
+        }
+
+        private void RequestReload()
+        {
+            _reloadRequested = true;
+        }
+
+        private void OnReloadRequested(object sender, EventArgs e)
+        {
+            RequestReload();
+        }
+
+        private void OnRunManuallyModified(object sender, EventArgs e)
+        {
+            _selectionDirty = true;
         }
 
         /// <summary>
-        /// Reads and parses the configured notes file into <see cref="_loadedNotes"/>.
+        /// Reads and parses the configured notes file. Problems end up in an error node
+        /// that is shown instead of the notes.
         /// </summary>
-        public void ReadFile()
+        private void LoadNotes()
         {
-            _loadedNotes.Clear();
+            _reloadRequested = false;
+            _loadedPath = Settings.FilePath ?? "";
+            _selectionDirty = true;
 
-            if (string.IsNullOrWhiteSpace(Settings.FilePath))
-            {
-                CurrentNode = _emptyNode;
+            // The current node is replaced by the next UpdateSelection; make sure nothing
+            // points to a disposed node until then.
+            _currentNode = _emptyNode;
+            DisposeLoadedNodes();
+            DisposeNode(_runErrorNode);
+            _runErrorNode = null;
+            _sections = new List<NotesSection>();
+
+            _debugLogPath = GetDebugLogPath(_loadedPath);
+
+            if (string.IsNullOrWhiteSpace(_loadedPath))
                 return;
+
+            if (Settings.DebugLogging && _debugLogPath != null)
+            {
+                try { File.WriteAllText(_debugLogPath, $"=== Log start {DateTime.Now} ===\r\n"); }
+                catch { /* never crash LiveSplit */ }
             }
 
-            // Debug log next to the notes file.
-            _debugLogPath = Path.Combine(
-                Path.GetDirectoryName(Settings.FilePath) ?? "",
-                "notes_debug.log");
-            if (Settings.DebugLogging)
-                try { File.WriteAllText(_debugLogPath, $"=== Log start {DateTime.Now} ===\r\n"); } catch { }
-
-            List<string> lines;
+            var errors = new List<string>();
             try
             {
-                lines = TxtHelper.readFile(Settings.FilePath);
+                var lines = NotesFileReader.ReadLines(_loadedPath);
+                var result = NotesParser.Parse(lines);
+
+                _sections = result.Sections;
+                foreach (var error in result.Errors)
+                    errors.Add(error.ToString());
+            }
+            catch (Exception ex)
+            {
+                errors.Add(DescribeReadError(ex, _loadedPath));
+            }
+
+            if (errors.Count > 0)
+            {
+                _fileErrorNode = CreateErrorNode(errors);
+                _sections = new List<NotesSection>();
+            }
+            else
+            {
+                foreach (var section in _sections)
+                    _sectionNodes.Add(new SplitNotes(section.Lines, Settings));
+            }
+
+            LogLoadResult(errors);
+        }
+
+        /// <summary>
+        /// Chooses the node to show. The choice is cached and only recomputed when the notes,
+        /// the run or the current split changed, not on every frame.
+        /// </summary>
+        private void UpdateSelection(LiveSplitState state)
+        {
+            var run = state.Run;
+            int splitCount = run?.Count ?? 0;
+            int splitIndex = state.CurrentSplitIndex;
+            bool hasCurrentSplit = splitIndex >= 0 && splitIndex < splitCount;
+            string splitName = hasCurrentSplit ? run[splitIndex].Name : null;
+
+            if (!_selectionDirty
+                && ReferenceEquals(run, _selectionRun)
+                && splitCount == _selectionSplitCount
+                && splitIndex == _selectionSplitIndex
+                && splitName == _selectionSplitName)
+                return;
+
+            _selectionDirty = false;
+            _selectionRun = run;
+            _selectionSplitCount = splitCount;
+            _selectionSplitIndex = splitIndex;
+            _selectionSplitName = splitName;
+
+            SplitNotes next;
+            string description;
+
+            DisposeNode(_runErrorNode);
+            _runErrorNode = null;
+
+            if (_fileErrorNode != null)
+            {
+                next = _fileErrorNode;
+                description = "file error";
+            }
+            else
+            {
+                var splitNames = new List<string>(splitCount);
+                for (int i = 0; i < splitCount; i++)
+                    splitNames.Add(run[i].Name);
+
+                var runErrors = NotesMatcher.ValidateRun(_sections, splitNames);
+                if (runErrors.Count > 0)
+                {
+                    var messages = new List<string>();
+                    foreach (var error in runErrors)
+                        messages.Add(error.ToString());
+
+                    _runErrorNode = CreateErrorNode(messages);
+                    next = _runErrorNode;
+                    description = "run error: " + string.Join(" | ", messages);
+                }
+                else
+                {
+                    int sectionIndex = hasCurrentSplit
+                        ? NotesMatcher.FindSectionIndex(_sections, splitNames, splitIndex)
+                        : (_sections.Count > 0 ? 0 : -1);
+
+                    if (sectionIndex >= 0)
+                    {
+                        next = _sectionNodes[sectionIndex];
+                        description = DescribeSection(sectionIndex);
+                    }
+                    else
+                    {
+                        next = _emptyNode;
+                        description = "no section (empty node)";
+                    }
+                }
+            }
+
+            if (hasCurrentSplit)
+                Log($"Split {splitIndex} '{splitName}' -> {description}");
+            else
+                Log($"No current split (timer not running or run ended) -> {description}");
+
+            _currentNode = next;
+        }
+
+        private string DescribeSection(int sectionIndex)
+        {
+            var section = _sections[sectionIndex];
+            return section.IsNamed
+                ? $"section [{sectionIndex}] !!!{section.Name}"
+                : $"section [{sectionIndex}] (unnamed)";
+        }
+
+        private SplitNotes CreateErrorNode(IList<string> messages)
+        {
+            var lines = new List<NoteLine> { new NoteLine(NoteType.Error, ErrorTitle) };
+
+            int shown = messages.Count <= MaxErrorLines ? messages.Count : MaxErrorLines - 1;
+            for (int i = 0; i < shown; i++)
+                lines.Add(new NoteLine(NoteType.Error, Shorten(messages[i])));
+
+            if (shown < messages.Count)
+                lines.Add(new NoteLine(NoteType.Error, $"... and {messages.Count - shown} more"));
+
+            return new SplitNotes(lines, Settings);
+        }
+
+        private static string Shorten(string message)
+        {
+            if (message == null)
+                return "";
+
+            int lineEnd = message.IndexOfAny(new[] { '\r', '\n' });
+            if (lineEnd >= 0)
+                message = message.Substring(0, lineEnd);
+
+            return message.Length <= MaxErrorLineLength
+                ? message
+                : message.Substring(0, MaxErrorLineLength - 3) + "...";
+        }
+
+        private static string DescribeReadError(Exception ex, string path)
+        {
+            string name = GetFileName(path);
+
+            if (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+                return $"Notes file not found: {name}";
+
+            return $"Cannot read {name}: {ex.Message}";
+        }
+
+        private static string GetFileName(string path)
+        {
+            try { return Path.GetFileName(path); }
+            catch (ArgumentException) { return path; }
+        }
+
+        private static string GetDebugLogPath(string notesPath)
+        {
+            if (string.IsNullOrWhiteSpace(notesPath))
+                return null;
+
+            try
+            {
+                return Path.Combine(Path.GetDirectoryName(notesPath) ?? "", "notes_debug.log");
             }
             catch (Exception)
             {
-                CurrentNode = _emptyNode;
-                Settings.FilePathChanged = false;
-                return;
+                return null;
             }
-
-            if (lines == null || lines.Count == 0)
-            {
-                CurrentNode = _emptyNode;
-                Settings.FilePathChanged = false;
-                return;
-            }
-
-            int? curSplitStart = null;
-            int? curSplitEnd = null;
-
-            int index = 0;
-
-            foreach (string curLine in lines)
-            {
-                if (curLine.Contains("----------"))
-                {
-                    if (curSplitStart == null && curSplitEnd == null)
-                    {
-                        curSplitStart = index + 1;
-                    }
-                    else if (curSplitStart != null && curSplitEnd == null)
-                    {
-                        curSplitEnd = index;
-                        var curSplitSection = lines.GetRange(curSplitStart.Value, curSplitEnd.Value - curSplitStart.Value);
-                        _loadedNotes.Add(new SplitNotes(curSplitSection, Settings));
-
-                        curSplitStart = null;
-                        curSplitEnd = null;
-                    }
-                }
-                index++;
-            }
-
-            CurrentNode = _loadedNotes.FirstOrDefault() ?? _emptyNode;
-
-            Log($"=== ReadFile done: {_loadedNotes.Count} sections loaded ===");
-            for (int i = 0; i < _loadedNotes.Count; i++)
-            {
-                var n = _loadedNotes[i];
-                var label = string.IsNullOrWhiteSpace(n.Name) ? "(unnamed)" : $"!!!{n.Name}";
-                Log($"  [{i}] {label}");
-            }
-            Settings.FilePathChanged = false;
         }
 
-        private static string NormalizeSplitKey(string value)
+        private void LogLoadResult(IList<string> errors)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return string.Empty;
+            if (!Settings.DebugLogging)
+                return;
 
-            value = value.Trim();
-
-            var sb = new StringBuilder(value.Length);
-            bool inWhitespace = false;
-
-            foreach (char c in value)
-            {
-                if (char.IsWhiteSpace(c))
-                {
-                    if (!inWhitespace)
-                    {
-                        sb.Append(' ');
-                        inWhitespace = true;
-                    }
-                    continue;
-                }
-
-                sb.Append(c);
-                inWhitespace = false;
-            }
-
-            return sb.ToString();
+            Log($"Loaded '{_loadedPath}': {_sections.Count} sections, {errors.Count} errors");
+            for (int i = 0; i < _sections.Count; i++)
+                Log($"  {DescribeSection(i)}, line {_sections[i].StartLine}, {_sections[i].Lines.Count} note lines");
+            foreach (var error in errors)
+                Log("  error: " + error);
         }
 
         /// <summary>
-        /// Updates <see cref="CurrentNode"/> to match the current split.
-        /// Falls back to <see cref="_emptyNode"/> when no notes exist for a split.
+        /// Appends a timestamped line to the debug log. Never throws.
         /// </summary>
-        /// <param name="state">Current LiveSplit state.</param>
-        private void CheckCurrentSplit(LiveSplitState state)
+        private void Log(string message)
         {
-            if (_loadedNotes.Count == 0)
+            try
             {
-                if (!ReferenceEquals(CurrentNode, _emptyNode))
-                    CurrentNode = _emptyNode;
+                if (!Settings.DebugLogging || string.IsNullOrEmpty(_debugLogPath))
+                    return;
+
+                File.AppendAllText(_debugLogPath, $"[{DateTime.Now:HH:mm:ss.fff}] {message}\r\n");
+            }
+            catch
+            {
+                // never crash LiveSplit
+            }
+        }
+
+        private void DisposeLoadedNodes()
+        {
+            foreach (var node in _sectionNodes)
+                DisposeNode(node);
+            _sectionNodes.Clear();
+
+            DisposeNode(_fileErrorNode);
+            _fileErrorNode = null;
+        }
+
+        private static void DisposeNode(SplitNotes node)
+        {
+            if (node?.VisibleComponents == null)
                 return;
-            }
 
-            if (state.CurrentSplit == null)
-            {
-                var first = _loadedNotes.FirstOrDefault() ?? _emptyNode;
-                if (!ReferenceEquals(CurrentNode, first))
-                    CurrentNode = first;
-                return;
-            }
-
-            var splitKey = NormalizeSplitKey(state.CurrentSplit.Name);
-
-            // Only log once per split change.
-            _shouldLog = !ReferenceEquals(state.CurrentSplit, _lastLoggedSplit);
-            if (_shouldLog)
-            {
-                _lastLoggedSplit = state.CurrentSplit;
-                Log($"--- CheckCurrentSplit: split='{state.CurrentSplit.Name}' splitKey='{splitKey}'");
-            }
-
-            // 1) Exact match via !!!SplitName
-            var match = _loadedNotes.FirstOrDefault(x =>
-                !string.IsNullOrWhiteSpace(x.Name) &&
-                string.Equals(NormalizeSplitKey(x.Name), splitKey, StringComparison.OrdinalIgnoreCase));
-
-            // 2) No explicit match: find the unnamed section that corresponds to this split's
-            //    position relative to the nearest preceding named anchor in the run.
-            if (match != null)
-                Log($"  -> exact match: '{match.Name}'");
-
-            if (match == null && state.Run != null)
-            {
-                int currentRunIndex = FindCurrentSplitIndex(state);
-                Log($"  -> no exact match, currentRunIndex={currentRunIndex}");
-
-                if (currentRunIndex >= 0)
-                    match = FindUnnamedSection(currentRunIndex, state);
-
-                Log($"  -> unnamed match: {(match == null ? "null" : $"section at notes index (see below)")}");
-            }
-
-            // Final fallback: no notes found for this split.
-            var next = match ?? _emptyNode;
-            if (!ReferenceEquals(CurrentNode, next))
-                CurrentNode = next;
-            Log($"  -> CurrentNode set to: {(ReferenceEquals(next, _emptyNode) ? "(emptyNode)" : $"'{next.Name}' (unnamed={string.IsNullOrWhiteSpace(next.Name)})")}");
+            foreach (var component in node.VisibleComponents)
+                component.Dispose();
         }
-
-        /// <summary>
-        /// Finds the unnamed notes section for a split at <paramref name="currentRunIndex"/>.
-        /// Walks backwards through the run to find the nearest named anchor section,
-        /// then counts how many positions after that anchor the current split is,
-        /// and returns the unnamed notes section at that ordinal in the file.
-        /// </summary>
-        private SplitNotes FindUnnamedSection(int currentRunIndex, LiveSplitState state)
-        {
-            // Walk backwards in the run to find the nearest split that has an explicit !!! section.
-            int anchorRunIndex = -1;
-            int anchorNotesIndex = -1;
-
-            for (int ri = currentRunIndex - 1; ri >= 0; ri--)
-            {
-                var candidateKey = NormalizeSplitKey(state.Run[ri]?.Name);
-                for (int ni = 0; ni < _loadedNotes.Count; ni++)
-                {
-                    if (!string.IsNullOrWhiteSpace(_loadedNotes[ni].Name) &&
-                        string.Equals(NormalizeSplitKey(_loadedNotes[ni].Name), candidateKey, StringComparison.OrdinalIgnoreCase))
-                    {
-                        anchorRunIndex = ri;
-                        anchorNotesIndex = ni;
-                        goto FoundAnchor;
-                    }
-                }
-            }
-
-        FoundAnchor:
-            int offset = (anchorRunIndex >= 0)
-                ? currentRunIndex - anchorRunIndex
-                : currentRunIndex + 1;
-
-            int startNotesIndex = (anchorNotesIndex >= 0) ? anchorNotesIndex + 1 : 0;
-            int unnamedCount = 0;
-
-            Log($"  FindUnnamedSection: anchorRunIndex={anchorRunIndex}, anchorNotesIndex={anchorNotesIndex}, offset={offset}, startNotesIndex={startNotesIndex}");
-
-            for (int ni = startNotesIndex; ni < _loadedNotes.Count; ni++)
-            {
-                if (!string.IsNullOrWhiteSpace(_loadedNotes[ni].Name))
-                {
-                    Log($"    [ni={ni}] hit named section '{_loadedNotes[ni].Name}', stopping.");
-                    break;
-                }
-
-                unnamedCount++;
-                Log($"    [ni={ni}] unnamed section #{unnamedCount} (need offset={offset})");
-                if (unnamedCount == offset)
-                {
-                    Log($"    -> FOUND at ni={ni}");
-                    return _loadedNotes[ni];
-                }
-            }
-
-            Log($"  FindUnnamedSection: no match found.");
-            return null;
-        }
-
-        private static int FindCurrentSplitIndex(LiveSplitState state)
-        {
-            if (state?.Run == null || state.CurrentSplit == null)
-                return -1;
-
-            // Preferred: reference equality (fast and unambiguous).
-            for (int i = 0; i < state.Run.Count; i++)
-            {
-                if (ReferenceEquals(state.Run[i], state.CurrentSplit))
-                    return i;
-            }
-
-            // Fallback: compare by normalized name.
-            var currentNameKey = NormalizeSplitKey(state.CurrentSplit.Name);
-            if (currentNameKey.Length == 0)
-                return -1;
-
-            for (int i = 0; i < state.Run.Count; i++)
-            {
-                if (string.Equals(
-                        NormalizeSplitKey(state.Run[i]?.Name),
-                        currentNameKey,
-                        StringComparison.OrdinalIgnoreCase))
-                    return i;
-            }
-
-            return -1;
-        }
-
     }
 }

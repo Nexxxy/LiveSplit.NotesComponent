@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace LiveSplit.UI.Components
+﻿namespace LiveSplit.UI.Components
 {
     partial class NotesComponentSettings
     {
@@ -37,7 +35,8 @@ namespace LiveSplit.UI.Components
             this.btnClrCmntTxt = new System.Windows.Forms.Button();
             this.labelCmntBg = new System.Windows.Forms.Label();
             this.btnClrCmntBg = new System.Windows.Forms.Button();
-            this.button1 = new System.Windows.Forms.Button();
+            this.btnLoadNotes = new System.Windows.Forms.Button();
+            this.btnReloadNotes = new System.Windows.Forms.Button();
             this.filePathTxtBox = new System.Windows.Forms.TextBox();
             this.colorsGroupBox = new System.Windows.Forms.GroupBox();
             this.label16 = new System.Windows.Forms.Label();
@@ -61,49 +60,43 @@ namespace LiveSplit.UI.Components
             this.label12 = new System.Windows.Forms.Label();
             this.btnClrLvlupBg = new System.Windows.Forms.Button();
             this.label7 = new System.Windows.Forms.Label();
-            this.label4 = new System.Windows.Forms.Label();
             this.label5 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
             this.btnClrItemTxt = new System.Windows.Forms.Button();
             this.btnClrTpTxt = new System.Windows.Forms.Button();
             this.btnClrDrpTxt = new System.Windows.Forms.Button();
             this.label6 = new System.Windows.Forms.Label();
-            this.label2 = new System.Windows.Forms.Label();
             this.btnClrLvlupTxt = new System.Windows.Forms.Button();
-            this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
-            this.button2 = new System.Windows.Forms.Button();
-            this.label1 = new System.Windows.Forms.Label();
             this.mainTableLayout.SuspendLayout();
             this.tableLayoutPanel2.SuspendLayout();
             this.colorsGroupBox.SuspendLayout();
-            this.tableLayoutPanel1.SuspendLayout();
             this.SuspendLayout();
             // 
             // mainTableLayout
             // 
             this.mainTableLayout.ColumnCount = 1;
             this.mainTableLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.mainTableLayout.Controls.Add(this.tableLayoutPanel2, 0, 2);
-            this.mainTableLayout.Controls.Add(this.colorsGroupBox, 0, 1);
-            this.mainTableLayout.Controls.Add(this.tableLayoutPanel1, 0, 0);
-            this.mainTableLayout.Controls.Add(this.chkDebugLogging, 0, 3);
+            this.mainTableLayout.Controls.Add(this.tableLayoutPanel2, 0, 1);
+            this.mainTableLayout.Controls.Add(this.colorsGroupBox, 0, 0);
+            this.mainTableLayout.Controls.Add(this.chkDebugLogging, 0, 2);
             this.mainTableLayout.Location = new System.Drawing.Point(0, 0);
             this.mainTableLayout.Name = "mainTableLayout";
-            this.mainTableLayout.RowCount = 4;
-            this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 22.81746F));
-            this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 77.18254F));
+            this.mainTableLayout.RowCount = 3;
+            this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 318F));
             this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 82F));
             this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
-            this.mainTableLayout.Size = new System.Drawing.Size(601, 535);
+            this.mainTableLayout.Size = new System.Drawing.Size(601, 430);
             this.mainTableLayout.TabIndex = 0;
             // 
             // tableLayoutPanel2
             // 
-            this.tableLayoutPanel2.ColumnCount = 1;
+            this.tableLayoutPanel2.ColumnCount = 2;
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel2.Controls.Add(this.button1, 0, 1);
+            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel2.Controls.Add(this.btnLoadNotes, 0, 1);
+            this.tableLayoutPanel2.Controls.Add(this.btnReloadNotes, 1, 1);
             this.tableLayoutPanel2.Controls.Add(this.filePathTxtBox, 0, 0);
-            this.tableLayoutPanel2.Location = new System.Drawing.Point(3, 425);
+            this.tableLayoutPanel2.Location = new System.Drawing.Point(3, 321);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
             this.tableLayoutPanel2.RowCount = 2;
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
@@ -111,22 +104,36 @@ namespace LiveSplit.UI.Components
             this.tableLayoutPanel2.Size = new System.Drawing.Size(595, 76);
             this.tableLayoutPanel2.TabIndex = 25;
             // 
-            // button1
+            // btnLoadNotes
             // 
-            this.button1.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button1.BackColor = System.Drawing.SystemColors.ButtonFace;
-            this.button1.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
-            this.button1.Location = new System.Drawing.Point(247, 45);
-            this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(100, 23);
-            this.button1.TabIndex = 3;
-            this.button1.Text = "Load notes";
-            this.button1.UseVisualStyleBackColor = false;
-            this.button1.Click += new System.EventHandler(this.button1_Click);
+            this.btnLoadNotes.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.btnLoadNotes.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.btnLoadNotes.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.btnLoadNotes.Location = new System.Drawing.Point(98, 45);
+            this.btnLoadNotes.Name = "btnLoadNotes";
+            this.btnLoadNotes.Size = new System.Drawing.Size(100, 23);
+            this.btnLoadNotes.TabIndex = 3;
+            this.btnLoadNotes.Text = "Load notes";
+            this.btnLoadNotes.UseVisualStyleBackColor = false;
+            this.btnLoadNotes.Click += new System.EventHandler(this.btnLoadNotes_Click);
+            // 
+            // btnReloadNotes
+            // 
+            this.btnReloadNotes.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.btnReloadNotes.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.btnReloadNotes.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.btnReloadNotes.Location = new System.Drawing.Point(395, 45);
+            this.btnReloadNotes.Name = "btnReloadNotes";
+            this.btnReloadNotes.Size = new System.Drawing.Size(100, 23);
+            this.btnReloadNotes.TabIndex = 5;
+            this.btnReloadNotes.Text = "Reload";
+            this.btnReloadNotes.UseVisualStyleBackColor = false;
+            this.btnReloadNotes.Click += new System.EventHandler(this.btnReloadNotes_Click);
             // 
             // filePathTxtBox
             // 
             this.filePathTxtBox.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tableLayoutPanel2.SetColumnSpan(this.filePathTxtBox, 2);
             this.filePathTxtBox.Location = new System.Drawing.Point(3, 8);
             this.filePathTxtBox.Name = "filePathTxtBox";
             this.filePathTxtBox.Size = new System.Drawing.Size(589, 22);
@@ -155,20 +162,18 @@ namespace LiveSplit.UI.Components
             this.colorsGroupBox.Controls.Add(this.label12);
             this.colorsGroupBox.Controls.Add(this.btnClrLvlupBg);
             this.colorsGroupBox.Controls.Add(this.label7);
-            this.colorsGroupBox.Controls.Add(this.label4);
             this.colorsGroupBox.Controls.Add(this.label5);
             this.colorsGroupBox.Controls.Add(this.label3);
             this.colorsGroupBox.Controls.Add(this.btnClrItemTxt);
             this.colorsGroupBox.Controls.Add(this.btnClrTpTxt);
             this.colorsGroupBox.Controls.Add(this.btnClrDrpTxt);
             this.colorsGroupBox.Controls.Add(this.label6);
-            this.colorsGroupBox.Controls.Add(this.label2);
             this.colorsGroupBox.Controls.Add(this.btnClrLvlupTxt);
             this.colorsGroupBox.Controls.Add(this.labelCmntTxt);
             this.colorsGroupBox.Controls.Add(this.btnClrCmntTxt);
             this.colorsGroupBox.Controls.Add(this.labelCmntBg);
             this.colorsGroupBox.Controls.Add(this.btnClrCmntBg);
-            this.colorsGroupBox.Location = new System.Drawing.Point(3, 99);
+            this.colorsGroupBox.Location = new System.Drawing.Point(3, 3);
             this.colorsGroupBox.Name = "colorsGroupBox";
             this.colorsGroupBox.Size = new System.Drawing.Size(595, 312);
             this.colorsGroupBox.TabIndex = 0;
@@ -213,6 +218,7 @@ namespace LiveSplit.UI.Components
             this.btnClrTrphyTxt.Size = new System.Drawing.Size(23, 23);
             this.btnClrTrphyTxt.TabIndex = 22;
             this.btnClrTrphyTxt.UseVisualStyleBackColor = false;
+            this.btnClrTrphyTxt.Click += new System.EventHandler(this.ColorButtonClick);
             // 
             // label10
             // 
@@ -383,15 +389,6 @@ namespace LiveSplit.UI.Components
             this.label7.TabIndex = 3;
             this.label7.Text = "Item Tracking Text Color";
             // 
-            // label4
-            // 
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(30, 63);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(161, 17);
-            this.label4.TabIndex = 3;
-            this.label4.Text = "Item Tracking Text Color";
-            // 
             // label5
             // 
             this.label5.AutoSize = true;
@@ -452,15 +449,6 @@ namespace LiveSplit.UI.Components
             this.label6.TabIndex = 0;
             this.label6.Text = "Levelup Text Color";
             // 
-            // label2
-            // 
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(30, 34);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(126, 17);
-            this.label2.TabIndex = 0;
-            this.label2.Text = "Levelup Text Color";
-            // 
             // btnClrLvlupTxt
             // 
             this.btnClrLvlupTxt.BackColor = System.Drawing.SystemColors.ControlDark;
@@ -471,47 +459,6 @@ namespace LiveSplit.UI.Components
             this.btnClrLvlupTxt.TabIndex = 2;
             this.btnClrLvlupTxt.UseVisualStyleBackColor = false;
             this.btnClrLvlupTxt.Click += new System.EventHandler(this.ColorButtonClick);
-            this.btnClrCmntTxt.Click += new System.EventHandler(this.ColorButtonClick);
-            // 
-            // tableLayoutPanel1
-            // 
-            this.tableLayoutPanel1.ColumnCount = 2;
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel1.Controls.Add(this.button2, 0, 0);
-            this.tableLayoutPanel1.Controls.Add(this.label1, 0, 0);
-            this.tableLayoutPanel1.Location = new System.Drawing.Point(3, 3);
-            this.tableLayoutPanel1.Name = "tableLayoutPanel1";
-            this.tableLayoutPanel1.RowCount = 1;
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(595, 90);
-            this.tableLayoutPanel1.TabIndex = 2;
-            // 
-            // button2
-            // 
-            this.button2.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button2.BackColor = System.Drawing.SystemColors.ControlDark;
-            this.button2.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
-            this.button2.Location = new System.Drawing.Point(434, 33);
-            this.button2.Name = "button2";
-            this.button2.Size = new System.Drawing.Size(23, 23);
-            this.button2.TabIndex = 3;
-            this.button2.UseVisualStyleBackColor = false;
-            this.button2.Click += new System.EventHandler(this.ColorButtonClick);
-            // 
-            // label1
-            // 
-            this.label1.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
-            | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
-            this.label1.AutoSize = true;
-            this.label1.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label1.Location = new System.Drawing.Point(3, 0);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(291, 90);
-            this.label1.TabIndex = 2;
-            this.label1.Text = "BackgroundColor";
-            this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // chkDebugLogging
             // 
@@ -541,6 +488,7 @@ namespace LiveSplit.UI.Components
             this.btnClrCmntTxt.Size = new System.Drawing.Size(23, 23);
             this.btnClrCmntTxt.TabIndex = 32;
             this.btnClrCmntTxt.UseVisualStyleBackColor = false;
+            this.btnClrCmntTxt.Click += new System.EventHandler(this.ColorButtonClick);
             // 
             // labelCmntBg
             // 
@@ -567,14 +515,12 @@ namespace LiveSplit.UI.Components
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Controls.Add(this.mainTableLayout);
             this.Name = "NotesComponentSettings";
-            this.Size = new System.Drawing.Size(601, 535);
+            this.Size = new System.Drawing.Size(601, 430);
             this.mainTableLayout.ResumeLayout(false);
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel2.PerformLayout();
             this.colorsGroupBox.ResumeLayout(false);
             this.colorsGroupBox.PerformLayout();
-            this.tableLayoutPanel1.ResumeLayout(false);
-            this.tableLayoutPanel1.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -583,12 +529,7 @@ namespace LiveSplit.UI.Components
 
         private System.Windows.Forms.TableLayoutPanel mainTableLayout;
         private System.Windows.Forms.GroupBox colorsGroupBox;
-        private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Button btnClrLvlupTxt;
-        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
-        private System.Windows.Forms.Button button2;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Button btnClrItemTxt;
         private System.Windows.Forms.Button btnClrDrpTxt;
@@ -616,7 +557,8 @@ namespace LiveSplit.UI.Components
         private System.Windows.Forms.Button btnClrSkpBg;
         private System.Windows.Forms.Label label11;
         private System.Windows.Forms.Button btnClrSkpTxt;
-        private System.Windows.Forms.Button button1;
+        private System.Windows.Forms.Button btnLoadNotes;
+        private System.Windows.Forms.Button btnReloadNotes;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel2;
         private System.Windows.Forms.TextBox filePathTxtBox;
         private System.Windows.Forms.CheckBox chkDebugLogging;

@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.7
+* The code reported itself as 1.6 while this changelog stopped at v1.2. The version is now defined in one place (the project file) and is used for the assembly, the component and the saved settings
+* Notes are reloaded when the file path changes (typing a path, loading a layout, "Load notes"). New "Reload notes" entry in the LiveSplit right-click menu and new "Reload" button in the settings. The file is still not watched for changes
+* Problems are shown in the component instead of the notes ("Notes error" and up to five lines), never in a message box. LiveSplit stays usable; fix the file and reload. Shown as errors: file missing or unreadable, a section that is never closed, a `!!!` without a name, a second `!!!` in one section, the same `!!!` name in two sections, and several splits that share a name which has notes
+* Markers are recognized after leading whitespace (an indented `>>>` is a marker)
+* A marker without text is a colored empty line (before it was shown as plain text)
+* A line of fewer than ten dashes is a neutral separator line. Before, a dash-only line such as `-------` was shown as a Drop note; use `---Text` for a Drop note
+* Notes files saved as ANSI keep their umlauts (a file that is not valid UTF-8 is read with the Windows ANSI code page); UTF-8 and UTF-16 files work as before
+* The notes file can stay open in an editor while LiveSplit reads it
+* The shown notes are repainted as soon as they change, not only with the next once-per-second repaint
+* The matching of notes to splits is only recomputed when the notes, the splits or the current split change, not every frame; the layout settings are no longer turned into XML every frame
+* Debug logging (`notes_debug.log`) now logs events: file loaded with its sections and errors, and every change of the shown notes with the split and the chosen section. Before, almost nothing was logged
+* Fixed the Achievement text color button, which did nothing
+* Fixed layouts saved by older versions (without all color settings) getting transparent colors; missing colors now use the defaults
+* Fixed a file handle that was kept open after "Load notes"
+* Settings dialog: removed an unused "BackgroundColor" control and duplicated labels
+* Component description no longer says "Subsplits"
+* Removed unused code, resources and references to `LiveSplit.Plugin` and `LiveSplit.View`; the parsing is now separate from LiveSplit and has unit tests
+
 ## v1.2
 * Fixed unnamed note sections (without `!!!` header) not displaying correctly — mapping is now computed at runtime based on split position relative to the nearest named anchor
 * Fixed color changes in the settings dialog not taking effect until layout reload — colors are now read live on every frame
