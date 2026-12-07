@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
+using System.Text;
 using System.Windows.Forms;
 using System.Xml;
 using LiveSplit.Model;
@@ -232,6 +235,73 @@ namespace LiveSplit.UI.Components
                     filePathTxtBox.Text = FilePath;
                 }
             }
+        }
+
+        private void btnCreateNotes_Click(object sender, EventArgs e)
+        {
+            var run = CurrentState?.Run;
+            string splitsPath = run?.FilePath;
+
+            if (string.IsNullOrEmpty(splitsPath))
+            {
+                MessageBox.Show(this,
+                    "The notes file is named after the splits file. Save your splits first, then try again.",
+                    "Create notes file", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string notesPath = Path.ChangeExtension(splitsPath, ".notes");
+
+            try
+            {
+                if (File.Exists(notesPath))
+                {
+                    var answer = MessageBox.Show(this,
+                        Path.GetFileName(notesPath) + " already exists. It is not changed. Use it as the notes file?",
+                        "Create notes file", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (answer != DialogResult.Yes)
+                        return;
+                }
+                else
+                {
+                    File.WriteAllText(notesPath, BuildNotesTemplate(run), new UTF8Encoding(true));
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, "Cannot create " + notesPath + ": " + ex.Message,
+                    "Create notes file", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            FilePath = notesPath;
+            filePathTxtBox.Text = FilePath;
+        }
+
+        /// <summary>
+        /// One empty section per split name, ready to be filled in. A name that appears several
+        /// times gets one section only, because every name may be used once.
+        /// </summary>
+        private static string BuildNotesTemplate(IRun run)
+        {
+            var text = new StringBuilder();
+            text.AppendLine("%%% Notes for " + Path.GetFileNameWithoutExtension(run.FilePath));
+            text.AppendLine();
+
+            var seen = new HashSet<string>();
+            for (int i = 0; i < run.Count; i++)
+            {
+                string name = run[i].Name;
+                if (!seen.Add(NotesMatcher.NormalizeKey(name)))
+                    continue;
+
+                text.AppendLine("---------------");
+                text.AppendLine("!!!" + name);
+                text.AppendLine("---------------");
+                text.AppendLine();
+            }
+
+            return text.ToString();
         }
 
         private void btnReloadNotes_Click(object sender, EventArgs e)

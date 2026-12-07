@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## v1.8
+* Error messages are broken into short lines (26 characters) and shown in up to six lines below "Notes error", so a long message no longer makes the component wide and distorts the layout
 * The notes file path is now saved in the splits file (.lss) instead of the layout (.lsl), as the permanent run variable `NotesFile`. One layout can serve several games or categories, each splits file brings its own notes, and the notes change when other splits are loaded. Colors and the other settings stay in the layout
 * A path saved in the layout by an older version is moved into the first splits that are open afterwards (only if they have no path yet). LiveSplit then asks to save the splits; until you save them, the path only exists in memory
 * Changing the path in the settings marks the splits as modified, so remember to save them
+* New button "Create notes file" in the settings: creates `<splits file name>.notes` next to the splits file, with one empty section per split name, and uses it as the notes file. An existing file is never overwritten (you are asked whether to use it). The splits must be saved first, because the name comes from the splits file
+* New entries "Edit Note Settings" and "Reload Notes" in the right-click menu of LiveSplit, followed by a separator, directly above "Settings". "Edit Note Settings" opens the layout settings with the tab of the notes component selected, so you do not have to go through "Edit Layout"
 
 ## v1.7
 * The code reported itself as 1.6 while this changelog stopped at v1.2. The version is now defined in one place (the project file) and is used for the assembly, the component and the saved settings

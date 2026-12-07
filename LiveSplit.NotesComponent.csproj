@@ -9,7 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
 
     <!-- The only place that defines the version: assembly attributes, the component factory and the settings derive from it. -->
-    <Version>1.7</Version>
+    <Version>1.8</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
@@ -23,6 +23,10 @@
   <ItemGroup>
     <Reference Include="LiveSplit.Core">
       <HintPath>dlls\LiveSplit.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="LiveSplit.View">
+      <HintPath>dlls\LiveSplit.View.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UpdateManager">

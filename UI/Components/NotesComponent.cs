@@ -19,8 +19,11 @@ namespace LiveSplit.UI.Components
     /// </remarks>
     public class NotesComponent : IComponent
     {
-        private const int MaxErrorLines = 5;
-        private const int MaxErrorLineLength = 90;
+        /// <summary>Characters per line of an error message; short, so the component stays narrow.</summary>
+        private const int ErrorLineWidth = 26;
+
+        /// <summary>Lines of an error display below its title.</summary>
+        private const int MaxErrorBodyLines = 6;
         private const string ErrorTitle = "Notes error";
 
         /// <summary>
@@ -62,6 +65,13 @@ namespace LiveSplit.UI.Components
         private int _selectionSplitCount = -1;
         private int _selectionSplitIndex = -2;
         private string _selectionSplitName;
+
+        /// <summary>Entry "Edit Note Settings" in the main right-click menu of LiveSplit.</summary>
+        private ToolStripMenuItem _editSettingsItem;
+        private ToolStripMenuItem _reloadItem;
+        private readonly List<ToolStripItem> _menuItems = new List<ToolStripItem>();
+        private ContextMenuStrip _editSettingsMenu;
+        private bool _editSettingsItemTried;
 
         private string _debugLogPath;
         private string _lastUpdateError;
@@ -126,6 +136,7 @@ namespace LiveSplit.UI.Components
             if (_state != null)
                 _state.RunManuallyModified -= OnRunManuallyModified;
             Settings.ReloadRequested -= OnReloadRequested;
+            RemoveEditSettingsMenuItem();
 
             DisposeLoadedNodes();
             DisposeNode(_runErrorNode);
@@ -176,6 +187,7 @@ namespace LiveSplit.UI.Components
         {
             try
             {
+                EnsureEditSettingsMenuItem(state);
                 Settings.MigrateLegacyFilePath(state.Run);
 
                 // The path belongs to the splits, so it also changes when other splits are loaded.
@@ -201,6 +213,107 @@ namespace LiveSplit.UI.Components
             {
                 _shownNode = _currentNode;
                 invalidator?.Invalidate(0, 0, width, height);
+            }
+        }
+
+        /// <summary>
+        /// Adds "Edit Note Settings" and "Reload Notes", followed by a separator, above
+        /// "Settings" in the right-click menu of the main window.
+        /// The menu belongs to LiveSplit, so this is only tried once and never throws. The main
+        /// window may not exist yet when the component is created, hence the call from Update.
+        /// </summary>
+        private void EnsureEditSettingsMenuItem(LiveSplitState state)
+        {
+            if (_editSettingsItem != null || _editSettingsItemTried)
+                return;
+
+            var menu = state?.Form?.ContextMenuStrip;
+            if (menu == null)
+                return;
+
+            _editSettingsItemTried = true;
+            try
+            {
+                int index = menu.Items.IndexOfKey("settingsMenuItem");
+                if (index < 0)
+                    return;
+
+                string id = GetHashCode().ToString();
+                var edit = new ToolStripMenuItem("Edit Note Settings") { Name = "notesEditSettings" + id };
+                edit.Click += OnEditSettingsClicked;
+                var reload = new ToolStripMenuItem("Reload Notes") { Name = "notesReload" + id };
+                reload.Click += OnReloadMenuClicked;
+
+                var items = new ToolStripItem[]
+                {
+                    edit,
+                    reload,
+                    new ToolStripSeparator { Name = "notesSeparator" + id }
+                };
+                foreach (var item in items)
+                    menu.Items.Insert(index++, item);
+
+                _menuItems.AddRange(items);
+                _editSettingsItem = edit;
+                _reloadItem = reload;
+                _editSettingsMenu = menu;
+            }
+            catch (Exception ex)
+            {
+                Log("Cannot add menu entry: " + ex);
+            }
+        }
+
+        private void RemoveEditSettingsMenuItem()
+        {
+            if (_editSettingsItem == null)
+                return;
+
+            _editSettingsItem.Click -= OnEditSettingsClicked;
+            _reloadItem.Click -= OnReloadMenuClicked;
+
+            foreach (var item in _menuItems)
+            {
+                _editSettingsMenu?.Items.Remove(item);
+                item.Dispose();
+            }
+
+            _menuItems.Clear();
+            _editSettingsItem = null;
+            _reloadItem = null;
+            _editSettingsMenu = null;
+        }
+
+        private void OnReloadMenuClicked(object sender, EventArgs e)
+        {
+            RequestReload();
+        }
+
+        /// <summary>
+        /// Opens the layout settings of LiveSplit with the tab of this component selected, like
+        /// a double click on the component in the layout editor does.
+        /// </summary>
+        private void OnEditSettingsClicked(object sender, EventArgs e)
+        {
+            try
+            {
+                var layout = _state?.Layout;
+                if (layout == null)
+                    return;
+
+                var before = (LiveSplit.Options.LayoutSettings)layout.Settings.Clone();
+
+                // Not disposed on purpose: that would also dispose the settings controls of the
+                // components, which LiveSplit reuses (the layout editor does the same).
+                var dialog = new LiveSplit.View.LayoutSettingsDialog(layout.Settings, layout, this);
+                if (dialog.ShowDialog(_state.Form) == DialogResult.OK)
+                    layout.HasChanged = true;
+                else
+                    layout.Settings.Assign(before);
+            }
+            catch (Exception ex)
+            {
+                Log("Edit settings failed: " + ex);
             }
         }
 
@@ -369,28 +482,38 @@ namespace LiveSplit.UI.Components
         {
             var lines = new List<NoteLine> { new NoteLine(NoteType.Error, ErrorTitle) };
 
-            int shown = messages.Count <= MaxErrorLines ? messages.Count : MaxErrorLines - 1;
-            for (int i = 0; i < shown; i++)
-                lines.Add(new NoteLine(NoteType.Error, Shorten(messages[i])));
+            int used = 0;
+            for (int i = 0; i < messages.Count; i++)
+            {
+                var wrapped = NotesTextWrapper.Wrap(messages[i], ErrorLineWidth);
+                if (wrapped.Count == 0)
+                    continue;
 
-            if (shown < messages.Count)
-                lines.Add(new NoteLine(NoteType.Error, $"... and {messages.Count - shown} more"));
+                // Keep one line for "... and N more" while other messages are waiting.
+                int reserved = i < messages.Count - 1 ? 1 : 0;
+                int room = MaxErrorBodyLines - used - reserved;
+
+                if (room < wrapped.Count && used > 0)
+                {
+                    lines.Add(new NoteLine(NoteType.Error, $"... and {messages.Count - i} more"));
+                    return new SplitNotes(lines, Settings);
+                }
+
+                int take = Math.Min(wrapped.Count, Math.Max(room, 1));
+                for (int l = 0; l < take; l++)
+                    lines.Add(new NoteLine(NoteType.Error, wrapped[l]));
+                used += take;
+
+                if (take < wrapped.Count)
+                {
+                    lines.Add(new NoteLine(NoteType.Error, messages.Count - i > 1
+                        ? $"... and {messages.Count - i - 1} more"
+                        : "..."));
+                    break;
+                }
+            }
 
             return new SplitNotes(lines, Settings);
-        }
-
-        private static string Shorten(string message)
-        {
-            if (message == null)
-                return "";
-
-            int lineEnd = message.IndexOfAny(new[] { '\r', '\n' });
-            if (lineEnd >= 0)
-                message = message.Substring(0, lineEnd);
-
-            return message.Length <= MaxErrorLineLength
-                ? message
-                : message.Substring(0, MaxErrorLineLength - 3) + "...";
         }
 
         private static string DescribeReadError(Exception ex, string path)

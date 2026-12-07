@@ -37,6 +37,7 @@
             this.btnClrCmntBg = new System.Windows.Forms.Button();
             this.btnLoadNotes = new System.Windows.Forms.Button();
             this.btnReloadNotes = new System.Windows.Forms.Button();
+            this.btnCreateNotes = new System.Windows.Forms.Button();
             this.filePathTxtBox = new System.Windows.Forms.TextBox();
             this.colorsGroupBox = new System.Windows.Forms.GroupBox();
             this.label16 = new System.Windows.Forms.Label();
@@ -83,9 +84,9 @@
             this.mainTableLayout.Name = "mainTableLayout";
             this.mainTableLayout.RowCount = 3;
             this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 318F));
-            this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 82F));
+            this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 116F));
             this.mainTableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
-            this.mainTableLayout.Size = new System.Drawing.Size(601, 430);
+            this.mainTableLayout.Size = new System.Drawing.Size(601, 464);
             this.mainTableLayout.TabIndex = 0;
             // 
             // tableLayoutPanel2
@@ -95,13 +96,15 @@
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tableLayoutPanel2.Controls.Add(this.btnLoadNotes, 0, 1);
             this.tableLayoutPanel2.Controls.Add(this.btnReloadNotes, 1, 1);
+            this.tableLayoutPanel2.Controls.Add(this.btnCreateNotes, 0, 2);
             this.tableLayoutPanel2.Controls.Add(this.filePathTxtBox, 0, 0);
             this.tableLayoutPanel2.Location = new System.Drawing.Point(3, 321);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
-            this.tableLayoutPanel2.RowCount = 2;
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel2.Size = new System.Drawing.Size(595, 76);
+            this.tableLayoutPanel2.RowCount = 3;
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33F));
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33F));
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.34F));
+            this.tableLayoutPanel2.Size = new System.Drawing.Size(595, 110);
             this.tableLayoutPanel2.TabIndex = 25;
             // 
             // btnLoadNotes
@@ -129,6 +132,20 @@
             this.btnReloadNotes.Text = "Reload";
             this.btnReloadNotes.UseVisualStyleBackColor = false;
             this.btnReloadNotes.Click += new System.EventHandler(this.btnReloadNotes_Click);
+            // 
+            // btnCreateNotes
+            // 
+            this.btnCreateNotes.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.btnCreateNotes.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.btnCreateNotes.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.tableLayoutPanel2.SetColumnSpan(this.btnCreateNotes, 2);
+            this.btnCreateNotes.Location = new System.Drawing.Point(222, 80);
+            this.btnCreateNotes.Name = "btnCreateNotes";
+            this.btnCreateNotes.Size = new System.Drawing.Size(150, 23);
+            this.btnCreateNotes.TabIndex = 6;
+            this.btnCreateNotes.Text = "Create notes file";
+            this.btnCreateNotes.UseVisualStyleBackColor = false;
+            this.btnCreateNotes.Click += new System.EventHandler(this.btnCreateNotes_Click);
             // 
             // filePathTxtBox
             // 
@@ -515,7 +532,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Controls.Add(this.mainTableLayout);
             this.Name = "NotesComponentSettings";
-            this.Size = new System.Drawing.Size(601, 430);
+            this.Size = new System.Drawing.Size(601, 464);
             this.mainTableLayout.ResumeLayout(false);
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel2.PerformLayout();
@@ -559,6 +576,7 @@
         private System.Windows.Forms.Button btnClrSkpTxt;
         private System.Windows.Forms.Button btnLoadNotes;
         private System.Windows.Forms.Button btnReloadNotes;
+        private System.Windows.Forms.Button btnCreateNotes;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel2;
         private System.Windows.Forms.TextBox filePathTxtBox;
         private System.Windows.Forms.CheckBox chkDebugLogging;
