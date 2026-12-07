@@ -1,5 +1,7 @@
 # LiveSplit.NotesComponent
 
+Bugfix version and some enhancements - until the main fork accepts my PR.
+
 A LiveSplit component that shows notes for your current split. The notes come from a plain text file; every split can have its own section, and lines can be highlighted in different colors.
 
 This is a fork at https://github.com/Nexxxy/LiveSplit.NotesComponent. The component was originally written by mourthag (https://github.com/mourthag/LiveSplit.NotesComponent).
@@ -111,6 +113,10 @@ Everything that draws or runs inside LiveSplit is not covered by them. Check the
 * Renaming a split in the splits editor updates the shown notes.
 * Save the layout, restart LiveSplit and load it: file path and colors are kept. A layout saved by an older version still loads with proper colors.
 * Removing the component from the layout and closing the settings dialog works without errors.
+
+## Questions and ideas
+
+Contact me on GitHub.
 
 ## License
 
