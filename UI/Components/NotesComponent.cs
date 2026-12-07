@@ -163,6 +163,7 @@ namespace LiveSplit.UI.Components
         public Control GetSettingsControl(LayoutMode mode)
         {
             Settings.Mode = mode;
+            Settings.RefreshFilePath();
             return Settings;
         }
 
@@ -175,6 +176,9 @@ namespace LiveSplit.UI.Components
         {
             try
             {
+                Settings.MigrateLegacyFilePath(state.Run);
+
+                // The path belongs to the splits, so it also changes when other splits are loaded.
                 string path = Settings.FilePath ?? "";
                 if (_reloadRequested || !string.Equals(path, _loadedPath, StringComparison.Ordinal))
                     LoadNotes();

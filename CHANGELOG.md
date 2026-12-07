@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+* The notes file path is now saved in the splits file (.lss) instead of the layout (.lsl), as the permanent run variable `NotesFile`. One layout can serve several games or categories, each splits file brings its own notes, and the notes change when other splits are loaded. Colors and the other settings stay in the layout
+* A path saved in the layout by an older version is moved into the first splits that are open afterwards (only if they have no path yet). LiveSplit then asks to save the splits; until you save them, the path only exists in memory
+* Changing the path in the settings marks the splits as modified, so remember to save them
+
 ## v1.7
 * The code reported itself as 1.6 while this changelog stopped at v1.2. The version is now defined in one place (the project file) and is used for the assembly, the component and the saved settings
 * Notes are reloaded when the file path changes (typing a path, loading a layout, "Load notes"). New "Reload notes" entry in the LiveSplit right-click menu and new "Reload" button in the settings. The file is still not watched for changes

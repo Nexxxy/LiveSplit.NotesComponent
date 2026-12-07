@@ -9,6 +9,7 @@ This is a fork at https://github.com/Nexxxy/LiveSplit.NotesComponent. The compon
 1. Copy `LiveSplit.NotesComponent.dll` into the `Components` folder of your LiveSplit installation.
 2. In LiveSplit, open the layout editor, add a component and choose "LiveNotes" (category "List").
 3. Open the settings of the component and select your notes file with "Load notes" (or type the path).
+4. Save your splits. The path of the notes file is stored in the splits file (`.lss`), not in the layout, so every game or category can have its own notes while sharing one layout. Colors and the other settings are stored in the layout.
 
 ## Notes file format
 

@@ -11,7 +11,42 @@ namespace LiveSplit.UI.Components
         public LiveSplitState CurrentState { get; set; }
         public LayoutMode Mode { get; set; }
 
-        public string FilePath { get; set; }
+        /// <summary>
+        /// Name of the run metadata variable that holds the notes file path. Permanent variables
+        /// are saved with the splits (.lss), so every splits file can point to its own notes.
+        /// </summary>
+        public const string NotesFileVariable = "NotesFile";
+
+        /// <summary>
+        /// Path stored in the layout by versions before 1.8. Only read, never written; it is moved
+        /// into the splits by <see cref="MigrateLegacyFilePath"/>.
+        /// </summary>
+        private string _legacyFilePath = "";
+
+        /// <summary>
+        /// The notes file of the current splits. Stored in the splits file, not in the layout.
+        /// </summary>
+        public string FilePath
+        {
+            get
+            {
+                var variable = FindVariable(CurrentState?.Run);
+                return variable != null ? variable.Value ?? "" : _legacyFilePath;
+            }
+            set
+            {
+                value = value ?? "";
+                if (string.Equals(value, FilePath, StringComparison.Ordinal))
+                    return;
+
+                var run = CurrentState?.Run;
+                if (run == null)
+                    return;
+
+                StoreInRun(run, value);
+            }
+        }
+
         public bool DebugLogging { get; set; }
 
         /// <summary>
@@ -41,8 +76,6 @@ namespace LiveSplit.UI.Components
             InitializeComponent();
 
             CurrentState = state;
-
-            FilePath = "";
 
             BackgroundColor = Color.Black;
 
@@ -87,7 +120,7 @@ namespace LiveSplit.UI.Components
         public void SetSettings(XmlNode node)
         {
             var element = (XmlElement)node;
-            FilePath = SettingsHelper.ParseString(element["FilePath"]) ?? "";
+            _legacyFilePath = SettingsHelper.ParseString(element["FilePath"]) ?? "";
             DebugLogging = SettingsHelper.ParseBool(element["DebugLogging"], false);
             BackgroundColor = SettingsHelper.ParseColor(element["BackgroundColor"], BackgroundColor);
             LevelUpTxtColor = SettingsHelper.ParseColor(element["LevelUpTxtColor"], LevelUpTxtColor);
@@ -107,6 +140,44 @@ namespace LiveSplit.UI.Components
             TrophyBgColor = SettingsHelper.ParseColor(element["TrophyBgColor"], TrophyBgColor);
         }
 
+        private static CustomVariable FindVariable(IRun run)
+        {
+            CustomVariable variable = null;
+            run?.Metadata?.CustomVariables?.TryGetValue(NotesFileVariable, out variable);
+            return variable;
+        }
+
+        private static void StoreInRun(IRun run, string path)
+        {
+            // Only permanent variables are saved with the splits.
+            run.Metadata.CustomVariables[NotesFileVariable] = new CustomVariable(path, true);
+            run.HasChanged = true;
+        }
+
+        /// <summary>
+        /// Moves a path that an older version saved in the layout into the given splits, once,
+        /// and forgets it afterwards. Splits that already have a path keep it.
+        /// </summary>
+        public void MigrateLegacyFilePath(IRun run)
+        {
+            if (string.IsNullOrEmpty(_legacyFilePath) || run == null)
+                return;
+
+            if (FindVariable(run) == null)
+                StoreInRun(run, _legacyFilePath);
+
+            _legacyFilePath = "";
+        }
+
+        /// <summary>
+        /// Shows the path of the current splits in the text box; the splits may have changed
+        /// since the settings control was created.
+        /// </summary>
+        public void RefreshFilePath()
+        {
+            filePathTxtBox.Text = FilePath;
+        }
+
         public XmlNode GetSettings(XmlDocument document)
         {
             var parent = document.CreateElement("Settings");
@@ -122,7 +193,6 @@ namespace LiveSplit.UI.Components
         private int CreateSettingsNode(XmlDocument document, XmlElement parent)
         {
             return SettingsHelper.CreateSetting(document, parent, "Version", NotesComponentFactory.VersionText) ^
-                SettingsHelper.CreateSetting(document, parent, "FilePath", FilePath) ^
                 SettingsHelper.CreateSetting(document, parent, "DebugLogging", DebugLogging) ^
                 SettingsHelper.CreateSetting(document, parent, "BackgroundColor", BackgroundColor) ^
                 SettingsHelper.CreateSetting(document, parent, "LevelUpTxtColor", LevelUpTxtColor) ^
